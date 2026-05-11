@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dual Fan Controller</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --text-color: #f8fafc;
+            --primary-color: #3b82f6;
+            --secondary-color: #1e293b;
+            --accent-color: #60a5fa;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --fan2-color: #f59e0b;
+            /* Orange for the second fan */
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 1rem;
+            box-sizing: border-box;
+        }
+
+        .container {
+            background-color: var(--secondary-color);
+            padding: 2rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        h1 {
+            margin-top: 0;
+            font-weight: 600;
+            font-size: 1.5rem;
+            color: var(--text-color);
+        }
+
+        .status {
+            margin-bottom: 2rem;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 0.5rem;
+            border-radius: 1rem;
+            width: max-content;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: var(--danger-color);
+            transition: background-color 0.3s;
+        }
+
+        .status.connected .status-dot {
+            background-color: var(--success-color);
+            box-shadow: 0 0 10px var(--success-color);
+        }
+
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 0.85rem 1.5rem;
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            width: 100%;
+            margin-bottom: 2rem;
+        }
+
+        .btn:hover {
+            background-color: var(--accent-color);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Fan Controls Layout */
+        .fans-grid {
+            display: flex;
+            gap: 1.5rem;
+            justify-content: space-between;
+        }
+
+        .fan-card {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 1.5rem 1rem;
+            border-radius: 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Sliders */
+        .slider-wrapper {
+            width: 100%;
+            margin-top: 1rem;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type=range]:focus {
+            outline: none;
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 4px;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Thumb 1 */
+        #slider1::-webkit-slider-thumb {
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -8px;
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.6);
+            transition: transform 0.1s;
+        }
+
+        #slider1:disabled::-webkit-slider-thumb {
+            background: #475569;
+            box-shadow: none;
+        }
+
+        /* Thumb 2 */
+        #slider2::-webkit-slider-thumb {
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: var(--fan2-color);
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -8px;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.6);
+            transition: transform 0.1s;
+        }
+
+        #slider2:disabled::-webkit-slider-thumb {
+            background: #475569;
+            box-shadow: none;
+        }
+
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        .speed-display {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 0.5rem 0;
+            font-variant-numeric: tabular-nums;
+            background: transparent;
+            border: none;
+            text-align: center;
+            width: 100%;
+            outline: none;
+        }
+
+        /* Hide number input spinners */
+        .speed-display::-webkit-outer-spin-button,
+        .speed-display::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .speed-display[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        .speed1 {
+            color: var(--primary-color);
+        }
+
+        .speed2 {
+            color: var(--fan2-color);
+        }
+
+        .speed-label {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        .adc-grid {
+            margin-top: 2rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(50px, 1fr));
+            gap: 1rem;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 1.5rem;
+            border-radius: 1rem;
+        }
+
+        .adc-item {
+            text-align: center;
+        }
+
+        .adc-label {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+        }
+
+        .adc-val {
+            font-weight: 700;
+            color: var(--accent-color);
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>Dual Fan Control</h1>
+
+        <div class="status" id="statusIndicator">
+            <div class="status-dot" id="statusDot"></div>
+            <span id="statusText">Disconnected</span>
+        </div>
+
+        <button class="btn" id="connectBtn">Connect to ESP32</button>
+
+        <div class="fans-grid">
+            <!-- Fan 1 -->
+            <div class="fan-card">
+                <div class="speed-label">Fan 1 (Pin 38)</div>
+                <input type="number" class="speed-display speed1" id="display1" min="0" max="255" value="0">
+                <div class="slider-wrapper">
+                    <input type="range" id="slider1" min="0" max="255" value="0" disabled>
+                </div>
+            </div>
+
+            <!-- Fan 2 -->
+            <div class="fan-card">
+                <div class="speed-label">Fan 2 (Pin 39)</div>
+                <input type="number" class="speed-display speed2" id="display2" min="0" max="255" value="0">
+                <div class="slider-wrapper">
+                    <input type="range" id="slider2" min="0" max="255" value="0" disabled>
+                </div>
+            </div>
+        </div>
+
+        <!-- ADC Widget -->
+        <div class="adc-grid">
+            <div class="adc-item">
+                <div class="adc-label">PIN 10</div>
+                <div id="adc10" class="adc-val">0</div>
+            </div>
+            <div class="adc-item">
+                <div class="adc-label">PIN 45</div>
+                <div id="adc45" class="adc-val">0</div>
+            </div>
+            <div class="adc-item">
+                <div class="adc-label">PIN 47</div>
+                <div id="adc47" class="adc-val">0</div>
+            </div>
+            <div class="adc-item">
+                <div class="adc-label">PIN 48</div>
+                <div id="adc48" class="adc-val">0</div>
+            </div>
+            <div class="adc-item">
+                <div class="adc-label">PIN 38</div>
+                <div id="adc38" class="adc-val">0</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const connectBtn = document.getElementById('connectBtn');
+        const statusText = document.getElementById('statusText');
+        const statusIndicator = document.getElementById('statusIndicator');
+
+        const slider1 = document.getElementById('slider1');
+        const display1 = document.getElementById('display1');
+
+        const slider2 = document.getElementById('slider2');
+        const display2 = document.getElementById('display2');
+
+        // These UUIDs match the updated ESP32 Arduino Code
+        const serviceUuid = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+        const char1Uuid = "beb5483e-36e1-4688-b7f5-ea07361b26a8"; // Fan 1
+        const char2Uuid = "8c3b9b47-38e5-4a6c-9d6c-67c13cb245c3"; // Fan 2
+        const charAdcUuid = "9b1c7130-9b49-411a-ab57-37c26fb43015"; // ADC values
+
+        let bluetoothDevice;
+        let char1;
+        let char2;
+        let charAdc;
+
+        connectBtn.addEventListener('click', async () => {
+            if (bluetoothDevice && bluetoothDevice.gatt.connected) {
+                bluetoothDevice.gatt.disconnect();
+                return;
+            }
+
+            try {
+                statusText.innerText = "Scanning...";
+
+                // Request the Bluetooth device
+                bluetoothDevice = await navigator.bluetooth.requestDevice({
+                    filters: [{ name: 'ESP32_Dual_Fan' }],
+                    optionalServices: [serviceUuid]
+                });
+
+                bluetoothDevice.addEventListener('gattserverdisconnected', onDisconnected);
+
+                statusText.innerText = "Connecting...";
+                const server = await bluetoothDevice.gatt.connect();
+
+                statusText.innerText = "Getting Service...";
+                const service = await server.getPrimaryService(serviceUuid);
+
+                statusText.innerText = "Getting Characteristics...";
+                char1 = await service.getCharacteristic(char1Uuid);
+                char2 = await service.getCharacteristic(char2Uuid);
+                charAdc = await service.getCharacteristic(charAdcUuid);
+
+                await charAdc.startNotifications();
+                charAdc.addEventListener('characteristicvaluechanged', handleAdcData);
+
+                statusText.innerText = "Connected";
+                statusIndicator.classList.add('connected');
+                connectBtn.innerText = "Disconnect";
+
+                slider1.disabled = false;
+                slider2.disabled = false;
+
+            } catch (error) {
+                console.error(error);
+                statusText.innerText = "Connection Failed";
+            }
+        });
+
+        function onDisconnected() {
+            statusText.innerText = "Disconnected";
+            statusIndicator.classList.remove('connected');
+            connectBtn.innerText = "Connect to ESP32";
+
+            slider1.disabled = true;
+            slider2.disabled = true;
+            char1 = null;
+            char2 = null;
+            if (charAdc) {
+                charAdc.removeEventListener('characteristicvaluechanged', handleAdcData);
+                charAdc = null;
+            }
+        }
+
+        function handleAdcData(event) {
+            const value = new TextDecoder().decode(event.target.value);
+            const adcs = value.split(',');
+            if (adcs.length === 5) {
+                document.getElementById('adc10').innerText = adcs[0];
+                document.getElementById('adc45').innerText = adcs[1];
+                document.getElementById('adc47').innerText = adcs[2];
+                document.getElementById('adc48').innerText = adcs[3];
+                document.getElementById('adc38').innerText = adcs[4];
+            }
+        }
+
+        // Debounce to prevent BLE congestion
+        let timeout1;
+        function sendSpeed1(speed) {
+            if (!char1) return;
+            clearTimeout(timeout1);
+            timeout1 = setTimeout(async () => {
+                try {
+                    const data = new TextEncoder().encode(speed.toString());
+                    await char1.writeValue(data);
+                } catch (e) { console.error("Error Fan 1: ", e); }
+            }, 50);
+        }
+
+        let timeout2;
+        function sendSpeed2(speed) {
+            if (!char2) return;
+            clearTimeout(timeout2);
+            timeout2 = setTimeout(async () => {
+                try {
+                    const data = new TextEncoder().encode(speed.toString());
+                    await char2.writeValue(data);
+                } catch (e) { console.error("Error Fan 2: ", e); }
+            }, 50);
+        }
+
+        // Event Listeners for Sliders
+        slider1.addEventListener('input', (e) => {
+            display1.value = e.target.value;
+            sendSpeed1(e.target.value);
+        });
+
+        slider2.addEventListener('input', (e) => {
+            display2.value = e.target.value;
+            sendSpeed2(e.target.value);
+        });
+
+        // Event Listeners for Number Inputs
+        function handleInput(inputElem, sliderElem, sendFunc) {
+            let val = parseInt(inputElem.value);
+            if (isNaN(val)) val = 0;
+            if (val < 0) val = 0;
+            if (val > 255) val = 255;
+
+            sliderElem.value = val;
+            sendFunc(val);
+        }
+
+        display1.addEventListener('change', () => {
+            if (slider1.disabled) return;
+            handleInput(display1, slider1, sendSpeed1);
+            display1.value = slider1.value; // enforce visual boundary
+        });
+
+        display2.addEventListener('change', () => {
+            if (slider2.disabled) return;
+            handleInput(display2, slider2, sendSpeed2);
+            display2.value = slider2.value; // enforce visual boundary
+        });
+    </script>
+
+</body>
+
+</html>
